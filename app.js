@@ -12,16 +12,22 @@ input.addEventListener("change", async (e) => {
     const parsedHtml = await parse(entry);
     let parsedStyle = parsedHtml.querySelector("style[type='text/css']").textContent;
     const parsedBody = parsedHtml.body;
+    const entryDate = entry.name.slice(0, entry.name.indexOf("_"));
     const entryTitle = parsedBody.querySelector(".title").textContent;
     
-    // Remove unnecessary CSS
+    // Remove unnecessary CSS and replace str list-style-type
+    const strListStyleType = /(list-style-type\s*:\s*)(['"])[^'"]*\2/gi;
     parsedStyle = parsedStyle.slice(0, parsedStyle.indexOf("@"));
+    parsedStyle = parsedStyle.replaceAll(strListStyleType, "$1square");
     
-    // Remove img and unwrap div
-    parsedBody.querySelectorAll("img").forEach((el) => el.remove());
+    // Remove date, title, img, and unwrap div
+    parsedBody.querySelectorAll(".pageHeader, .title, img").forEach((el) => el.remove());
     parsedBody.querySelectorAll("div").forEach((el) => {
       el.replaceWith(...el.childNodes);
     });
+    
+    // Preserve <a> elements
+    
     
     // Clear all attributes (except classes) and empty tags
     parsedBody.querySelectorAll("*").forEach((el) => {
@@ -46,8 +52,7 @@ input.addEventListener("change", async (e) => {
     });
     
     const output = 
-`
-<!DOCTYPE html>
+`<!DOCTYPE html>
 <html>
 <head>
   <meta charset="UTF-8">
@@ -60,10 +65,11 @@ input.addEventListener("change", async (e) => {
   </style>
 </head>
 <body>
+  <h1>${entryTitle}</h1>
   ${parsedBody.innerHTML.trim()}
+  <p>${entryDate}</p>
 </body>
-</html>
-`;
+</html>`;
     
     console.log(output);
   }
