@@ -15,7 +15,9 @@ input.addEventListener("change", async (e) => {
       const parsedHtml = await parse(entry);
       let parsedStyle = parsedHtml.querySelector("style[type='text/css']").textContent;
       const parsedBody = parsedHtml.body;
-      const entryDate = entry.name.slice(0, entry.name.indexOf("_"));
+      
+      const separatorIndex = entry.name.indexOf("_") === -1 ? entry.name.indexOf(".") : entry.name.indexOf("_");
+      const entryDate = entry.name.slice(0, separatorIndex);
       const entryTitle = parsedBody.querySelector(".title").textContent;
       
       // Remove unnecessary CSS and replace str list-style-type
@@ -37,7 +39,7 @@ input.addEventListener("change", async (e) => {
       });
       
       const linksHtml = Array.from(links, (link) => {
-        return `<p><a href="${link}">${link}</a></p>`;
+        return `<li class="link"><a href="${link}" target="_blank">${link}</a></li>`;
       }).join("");
       
       // Clear all attributes (except classes) and empty tags
@@ -71,16 +73,85 @@ input.addEventListener("change", async (e) => {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="format-detection" content="telephone=no">
   <meta name="generator" content="Apple Journal Converter">
-  <title>${entryTitle}</title>
+  <title>${entryTitle || "Untitled"}</title>
   <style>
-    ${parsedStyle.trim()}
+    
+    @layer apple-style {
+      ${parsedStyle.trim()}
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      padding: 1rem 2rem;
+    }
+    
+    h1, p, span, ul, ol, li, blockquote {
+      font-size: 1rem;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif !important;
+    }
+    
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+    
+    p, span {
+      margin: 0.5rem 0;
+    }
+    
+    ul, ol, li {
+      margin: 0.5rem 0 0.5rem 0.5rem;
+      list-style-position: inside;
+    }
+    
+    blockquote {
+      padding-left: 0.5rem;
+      border-left: 3px solid #ccc;
+      color: #888;
+    }
+    
+    a {
+      -webkit-tap-highlight-color: transparent;
+    }
+    
+    p.date {
+      text-align: right;
+      font-size: 0.8rem;
+      margin-top: 2rem;
+      color: #aaa;
+    }
+    
+    ul.links {
+      list-style-type: none;
+      text-align: right;
+    }
+    
+    li.link {
+      font-size: 0.75rem;
+    }
+    
+    li.link a:link, li.link a:visited {
+      color: #bbb;
+      text-decoration: none;
+    }
+    
+    li.link a:hover, li.link a:focus-visible, li.link a:active {
+      color: #888;
+      text-decoration: underline;
+    }
+    
   </style>
 </head>
 <body>
-  <h1>${entryTitle}</h1>
+  ${entryTitle ? `<h1>${entryTitle}</h1>` : ""}
   ${parsedBody.innerHTML.trim()}
-  <p>${entryDate}</p>
-  ${linksHtml ? `<p>Links: </p>\n${linksHtml}` : ""}
+  <p class="date">${entryDate}</p>
+  ${linksHtml ? `<ul class="links">${linksHtml}</ul>` : ""}
 </body>
 </html>`;
       console.log(output);
