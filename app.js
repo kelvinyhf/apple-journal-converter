@@ -20,15 +20,26 @@ input.addEventListener("change", async (e) => {
       const entryDate = entry.name.slice(0, separatorIndex);
       const entryTitle = parsedBody.querySelector(".title").textContent;
       
-      // Remove unnecessary CSS and replace str list-style-type
+      // Remove unnecessary CSS and replace str in list-style-type to square
       const strListStyleType = /(list-style-type\s*:\s*)(['"])[^'"]*\2/gi;
       parsedStyle = parsedStyle.slice(0, parsedStyle.indexOf("@"));
       parsedStyle = parsedStyle.replaceAll(strListStyleType, "$1square");
+      
+      // Set default bold from 700 to 600
+      const weightBold = /(font-weight\s*:\s*)bold\b/gi;
+      parsedStyle = parsedStyle.replaceAll(weightBold, "$1600");
       
       // Remove date, title, img, and unwrap div
       parsedBody.querySelectorAll(".pageHeader, .title, img").forEach((el) => el.remove());
       parsedBody.querySelectorAll("div").forEach((el) => {
         el.replaceWith(...el.childNodes);
+      });
+      
+      // Replace p and span with <br> directly to <br> (to preserve <br>)
+      parsedBody.querySelectorAll("p, span").forEach((el) => {
+        if (el.innerHTML.includes("<br>")) {
+          el.replaceWith(document.createElement("br"));
+        }
       });
       
       // Preserve links
@@ -39,10 +50,10 @@ input.addEventListener("change", async (e) => {
       });
       
       const linksHtml = Array.from(links, (link) => {
-        return `<li class="link"><a href="${link}" target="_blank">${link}</a></li>`;
+        return `<li class="link"><a href="${link}" target="_blank" rel="noopener noreferrer">${link}</a></li>`;
       }).join("");
       
-      // Clear all attributes (except classes) and empty tags
+      // Clear all attributes (except classes) and empty tags (except <br>)
       parsedBody.querySelectorAll("*").forEach((el) => {
         for (const attr of Array.from(el.attributes)) {
           if (attr.name !== "class") {
@@ -59,7 +70,7 @@ input.addEventListener("change", async (e) => {
             
           }
         }
-        if (el.textContent.trim() === "") {
+        if (el.textContent.trim() === "" && el.tagName !== "BR") {
           el.remove();
         }
       });
