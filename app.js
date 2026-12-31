@@ -29,8 +29,19 @@ input.addEventListener("change", async (e) => {
       const weightBold = /(font-weight\s*:\s*)bold\b/gi;
       parsedStyle = parsedStyle.replaceAll(weightBold, "$1600");
       
-      // Remove date, title, img, and unwrap div
-      parsedBody.querySelectorAll(".pageHeader, .title, img").forEach((el) => el.remove());
+      // Remove date, title, img, video and its duration text + count images and videos
+      let imgCount = new Set();
+      let vidCount = new Set();
+      parsedBody.querySelectorAll(".pageHeader, .title, img, video, .durationText").forEach((el) => {
+        if (el.tagName === "IMG" && el.parentElement.tagName !== "A") imgCount.add(el.src);
+        if (el.tagName === "VIDEO") vidCount.add(el.querySelector("source").src);
+        el.remove();
+      });
+      
+      const imgText = imgCount.size > 0 ? `${imgCount.size} image${imgCount.size > 1 ? "s" : ""}` : null;
+      const vidText = vidCount.size > 0 ? `${vidCount.size} video${vidCount.size > 1 ? "s" : ""}` : null;
+      
+      // Unwrap all div
       parsedBody.querySelectorAll("div").forEach((el) => {
         el.replaceWith(...el.childNodes);
       });
@@ -156,12 +167,19 @@ input.addEventListener("change", async (e) => {
       text-decoration: underline;
     }
     
+    p.attachment {
+      text-align: right;
+      font-size: 0.75rem;
+      color: #bbb;
+    }
+    
   </style>
 </head>
 <body>
   ${entryTitle ? `<h1>${entryTitle}</h1>` : ""}
   ${parsedBody.innerHTML.trim()}
   <p class="date">${entryDate}</p>
+  ${imgCount.size || vidCount.size ? `<p class="attachment">${[imgText, vidText].filter((v) => v !== null).join(", ")} attached</p>` : ""}
   ${linksHtml ? `<ul class="links">${linksHtml}</ul>` : ""}
 </body>
 </html>`;
