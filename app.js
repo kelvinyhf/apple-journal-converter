@@ -1,6 +1,7 @@
 const input = document.getElementById("input");
 const status = document.getElementById("status");
 const parser = new DOMParser();
+const output = new JSZip();
 
 async function parse(entry) {
   const str = await entry.text();
@@ -87,7 +88,7 @@ input.addEventListener("change", async (e) => {
       });
       
       // Output the .html
-      const output = 
+      const htmlOutput = 
 `<!DOCTYPE html>
 <html>
 <head>
@@ -183,12 +184,24 @@ input.addEventListener("change", async (e) => {
   ${linksHtml ? `<ul class="links">${linksHtml}</ul>` : ""}
 </body>
 </html>`;
-      console.log(output);
+      output.file(`${entryDate}.html`, htmlOutput);
       
     }
     
-    // Display converted message
+    // Display converted message and output the .zip
     status.textContent = "Converted successfully!";
+    output.generateAsync({ type: "blob" }).then((blob) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      
+      a.href = url;
+      a.download = "Journals.zip";
+      document.body.appendChild(a);
+      
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
     
   } catch (err) {
     
