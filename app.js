@@ -11,17 +11,16 @@ input.addEventListener("change", async (e) => {
   try {
     const output = new JSZip();
     const entries = Array.from(e.target.files);
-    const entryDates = [];
     
     for (const entry of entries) {
       const parsedHtml = await parse(entry);
       let parsedStyle = parsedHtml.querySelector("style[type='text/css']").textContent;
       const parsedBody = parsedHtml.body;
       
+      const entryName = entry.name;
       const entryTitle = parsedBody.querySelector(".title").textContent;
-      const separatorIndex = entry.name.indexOf("_") === -1 ? entry.name.indexOf(".") : entry.name.indexOf("_");
-      let entryDate = entry.name.slice(0, separatorIndex);
-      let dateDupCount = 1;
+      const separatorIndex = entryName.indexOf("_") === -1 ? entryName.indexOf(".") : entryName.indexOf("_");
+      let entryDate = entryName.slice(0, separatorIndex);
       
       // Remove unnecessary CSS and replace str in list-style-type to square
       const strListStyleType = /(list-style-type\s*:\s*)(['"])[^'"]*\2/gi;
@@ -145,7 +144,7 @@ input.addEventListener("change", async (e) => {
     }
     
     blockquote {
-      padding-left: 0.5rem;
+      padding: 0.2rem 0 0.2rem 0.5rem;
       border-left: 3px solid #ccc;
       color: #888;
     }
@@ -197,15 +196,8 @@ input.addEventListener("change", async (e) => {
 </body>
 </html>`;
       
-      // Dedup date for file name
-      while (entryDates.includes(entryDate)) {
-        dateDupCount++;
-        entryDate = `${entryDate} ${dateDupCount}`;
-      }
-      
-      output.file(`${entryDate}.html`, htmlOutput);
-      entryDates.push(entryDate);
-     
+      // Add the file to the .zip
+      output.file(entryName, htmlOutput);
       
     }
     
