@@ -1,7 +1,6 @@
 const input = document.getElementById("input");
 const status = document.getElementById("status");
 const parser = new DOMParser();
-const output = new JSZip();
 
 async function parse(entry) {
   const str = await entry.text();
@@ -10,16 +9,19 @@ async function parse(entry) {
 
 input.addEventListener("change", async (e) => {
   try {
+    const output = new JSZip();
     const entries = Array.from(e.target.files);
+    const entryDates = [];
     
     for (const entry of entries) {
       const parsedHtml = await parse(entry);
       let parsedStyle = parsedHtml.querySelector("style[type='text/css']").textContent;
       const parsedBody = parsedHtml.body;
       
-      const separatorIndex = entry.name.indexOf("_") === -1 ? entry.name.indexOf(".") : entry.name.indexOf("_");
-      const entryDate = entry.name.slice(0, separatorIndex);
       const entryTitle = parsedBody.querySelector(".title").textContent;
+      const separatorIndex = entry.name.indexOf("_") === -1 ? entry.name.indexOf(".") : entry.name.indexOf("_");
+      let entryDate = entry.name.slice(0, separatorIndex);
+      let dateDupCount = 1;
       
       // Remove unnecessary CSS and replace str in list-style-type to square
       const strListStyleType = /(list-style-type\s*:\s*)(['"])[^'"]*\2/gi;
@@ -65,7 +67,7 @@ input.addEventListener("change", async (e) => {
         return `<li class="link"><a href="${link}" target="_blank" rel="noopener noreferrer">${link}</a></li>`;
       }).join("");
       
-      // Clear all attributes (except classes) and empty tags (except <br>)
+      // Clear all attributes (except classes)
       parsedBody.querySelectorAll("*").forEach((el) => {
         for (const attr of Array.from(el.attributes)) {
           if (attr.name !== "class") {
@@ -82,10 +84,15 @@ input.addEventListener("change", async (e) => {
             
           }
         }
-        if (el.textContent.trim() === "" && el.tagName !== "BR") {
+      });
+      
+      // Remove all empty tags (except <br>)
+      const elements = Array.from(parsedBody.querySelectorAll("*")).reverse();
+      for (const el of elements) {
+        if (el.tagName !== "BR" && el.textContent.trim() === "" && !el.querySelector("br")) {
           el.remove();
         }
-      });
+      }
       
       // Output the .html
       const htmlOutput = 
@@ -93,7 +100,7 @@ input.addEventListener("change", async (e) => {
 <html>
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="format-detection" content="telephone=no">
   <meta name="generator" content="Apple Journal Converter">
   <title>${entryTitle || "Untitled"}</title>
@@ -101,6 +108,11 @@ input.addEventListener("change", async (e) => {
     
     @layer apple-style {
       ${parsedStyle.trim()}
+    }
+    
+    html {
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
     }
     
     * {
@@ -184,7 +196,16 @@ input.addEventListener("change", async (e) => {
   ${linksHtml ? `<ul class="links">${linksHtml}</ul>` : ""}
 </body>
 </html>`;
+      
+      // Dedup date for file name
+      while (entryDates.includes(entryDate)) {
+        dateDupCount++;
+        entryDate = `${entryDate} ${dateDupCount}`;
+      }
+      
       output.file(`${entryDate}.html`, htmlOutput);
+      entryDates.push(entryDate);
+     
       
     }
     
